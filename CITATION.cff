@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software or evaluation package, please cite it using these metadata."
+title: "SAGE-MAPPO: Lyapunov-Guided Constrained Multi-Agent PPO for Sensing-Aided Generative Edge Split-Inference Orchestration"
+type: software
+authors:
+  - name: "Sai Basitha"
+  - name: "Pati Sarupya"
+  - name: "Nandini"
+  - name: "Glory K"
+  - name: "Mahitha"
+repository-code: "https://github.com/mahi-404/SAGEMAPPO"
+keywords:
+  - multi-agent reinforcement learning
+  - MAPPO
+  - Lyapunov optimization
+  - split inference
+  - ISAC
+  - cell-free massive MIMO
+  - Industry 5.0

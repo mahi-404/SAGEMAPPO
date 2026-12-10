@@ -33,8 +33,8 @@ The goal is to solve the joint sensing, communication, computation, and generati
 ## 2. Directory Structure of This Submission
 
 ```text
-SAGE_MAPPO_Submission_For_Sir/
-├── 14_Evaluation_Graphs/               <-- ALL 14 COMPARISON GRAPHS
+SAGEMAPPO/
+├── 14_Evaluation_Graphs/                 <-- ALL 14 COMPARISON GRAPHS
 │   ├── 01_Mission_Utility.png
 │   ├── 02_Energy_Consumption.png
 │   ├── 03_Age_of_Information_AoI.png
@@ -49,29 +49,34 @@ SAGE_MAPPO_Submission_For_Sir/
 │   ├── 12_Shared_Metrics_Convergence.png
 │   ├── 13_Tradeoff_Parameter_V_Sweep.png
 │   ├── 14_Constraint_Violations_vs_V.png
-│   ├── view_graphs.html               <-- Double-click to view all graphs in browser
-│   └── README.txt                     <-- Quick text summary of graphs
+│   ├── view_graphs.html                 <-- Double-click to view all graphs in browser
+│   └── README.txt                       <-- Quick text summary of graphs
 │
-├── source_code/                        <-- FULL CLEAN PYTHON IMPLEMENTATION
-│   ├── algorithms/                    <-- Lyapunov, Primal-Dual, PPO, Feasibility, Buffer
-│   ├── baselines/                     <-- Greedy, Heuristic, Independent PPO, Random
-│   ├── config/                        <-- config.yaml (system & simulation parameters)
-│   ├── environment/                   <-- SAGE-Split gym environment & physics models
-│   ├── evaluation/                    <-- Metrics, statistical summaries, evaluator
-│   ├── models/                        <-- HybridActor, CentralizedCritic, Normalizer
-│   ├── tests/                         <-- 18 test suites (390 tests total)
-│   ├── training/                      <-- Training scripts & execution runners
-│   ├── utils/                         <-- Seed, logging, config loader
-│   ├── visualization/                 <-- Matplotlib plotting scripts
-│   ├── requirements.txt               <-- Python dependencies
-│   └── README.md                      <-- In-depth technical engineering documentation
+├── ALL_results/                          <-- Saved checkpoints, logs, and sweep results
 │
-├── benchmark_results/                 <-- BENCHMARK COMPARISON TABLES
-│   ├── main_tables.md                 <-- Summary table comparing all 5 algorithms
-│   └── ablation_tables.md              <-- Ablation study results
+├── source_code/                          <-- FULL CLEAN PYTHON IMPLEMENTATION
+│   ├── algorithms/                      <-- Lyapunov, Primal-Dual, PPO, Feasibility, Buffer
+│   ├── baselines/                       <-- Greedy, Heuristic, Independent PPO, Random
+│   ├── config/                          <-- config.yaml (system & simulation parameters)
+│   ├── environment/                     <-- SAGE-Split gym environment & physics models
+│   ├── evaluation/                      <-- Metrics, statistical summaries, evaluator
+│   ├── models/                          <-- HybridActor, CentralizedCritic, Normalizer
+│   ├── tests/                           <-- 18 test files (377 active tests across 16 suites)
+│   ├── training/                        <-- Training scripts & execution runners
+│   ├── utils/                           <-- Seed, logging, config loader
+│   ├── visualization/                   <-- Matplotlib plotting scripts
+│   ├── requirements.txt                 <-- Python dependencies
+│   └── README.md                        <-- In-depth technical engineering documentation
 │
-├── SAGE_split_paper.pdf               <-- Original research paper
-└── README_FOR_SIR.md                  <-- This guide
+├── benchmark_results/                    <-- BENCHMARK COMPARISON TABLES
+│   ├── main_tables.md                   <-- Summary table comparing all methods
+│   └── ablation_tables.md               <-- Ablation study results
+│
+├── SAGE_MAPPO.pdf                        <-- Compiled research paper
+├── Overleaf_Source.zip                   <-- LaTeX source archive
+├── Google_Deep_Review_Rounds_Report.md   <-- 3-round peer-review & revision log
+├── EXECUTION_AND_REPRODUCIBILITY_GUIDE.md
+└── README.md                             <-- Repository overview
 ```
 
 ---
@@ -107,8 +112,8 @@ python -m training.train_sage_mappo --iterations 2 --out results/sage_mappo_run
 ### E. Run the Full Test Suite (Verification of Code Correctness)
 ```bash
 pytest -k "test_baseline" -q
-# Or run all 390 tests across all 18 test suites:
-pytest -q
+# Or run all 377 active tests across 16 suites (excluding suites requiring the omitted experiments module):
+pytest -q --ignore=tests/test_ablation.py --ignore=tests/test_experiments.py
 ```
 
 ### F. Regenerate All Comparison Graphs
