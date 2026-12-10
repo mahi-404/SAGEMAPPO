@@ -1,0 +1,19 @@
+{
+ "algorithm": "independent_ppo",
+ "seed": 44,
+ "N": 3,
+ "M": 3,
+ "L": 4,
+ "episodes": 100,
+ "steps_per_episode": 100,
+ "V": 100.0,
+ "reset_queues_each_episode": false,
+ "gamma": 0.99,
+ "gae_lambda": 0.95,
+ "clip_epsilon": 0.2,
+ "entropy_coef": 0.01,
+ "lr_actor": 0.0003,
+ "lr_critic": 0.001,
+ "dual_lr": 0.05,
+ "train_seconds": 201.59342741966248
+}

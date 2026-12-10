@@ -1,0 +1,269 @@
+experiment:
+  name: default
+  algorithm: sage_mappo
+  seed: 42
+  config_id: 839f2a8bd1
+system:
+  N_AMM: 3
+  M_AP: 3
+  DNN_LAYERS: 4
+training:
+  EPISODES: 100
+  STEPS_PER_EPISODE: 100
+  ROLLOUT_HORIZON: 128
+numerics:
+  eps: 1.0e-09
+logging:
+  log_dir: results/logs
+  level: INFO
+  csv: true
+env:
+  channel:
+    area_size_m: 40.0
+    amm_speed_mps: 0.5
+    ref_gain_db: -40.0
+    path_loss_exponent: 3.0
+    min_distance_m: 1.0
+    shadowing_std_db: 4.0
+    shadowing_corr: 0.9
+    noise_psd_dbm_hz: -174.0
+    noise_figure_db: 9.0
+    interference_ul_w: 0.0
+    interference_dl_w: 0.0
+    dl_power_per_amm_w: 1.0
+  radio:
+    P_max_w: 1.0
+    B_ul_max_hz: 20000000.0
+    B_dl_max_hz: 20000000.0
+    fronthaul_capacity_bits: 30000000.0
+    fronthaul_per_second: false
+    max_aps_per_amm: 2
+    c_min: 0.1
+    r_min: 5.0
+    r_max: 30.0
+  compute:
+    F_total_flops: 2000000000000.0
+    F_urllc_flops: 600000000000.0
+    urllc_amm_count: 1
+    f_loc_min_hz: 500000000.0
+    f_loc_max_hz: 2000000000.0
+    eta_loc: 8.0
+    kappa_chip: 1.0e-27
+    p_idle_w: 0.5
+    c_gen_flops: 200000000.0
+    s_meta_bits: 8000.0
+    latency_cap_s: 10.0
+    w_flops:
+    - 200000000.0
+    - 300000000.0
+    - 300000000.0
+    - 200000000.0
+    d_bits:
+    - 6000000.0
+    - 2000000.0
+    - 1000000.0
+    - 500000.0
+    - 10000.0
+  semantic:
+    beta1: 3.0
+    beta2: 1.0
+    xi:
+    - 1.0
+    - 0.9
+    - 0.8
+    - 0.9
+    - 1.0
+    eta_gen: 0.4
+    risk_max: 0.3
+    delta_th: 0.5
+    kappa_margin: 3.0
+    sensing_gamma0: 1000.0
+    n_objects: 4
+    v_rel_range:
+    - 0.2
+    - 2.0
+    size_range:
+    - 0.4
+    - 1.5
+    classes:
+    - name: human
+      critical: true
+      phi_base: 0.95
+      weight: 3.0
+      alpha: 1.0
+      zeta: 0.6
+      phi_min: 0.6
+      prob: 0.3
+    - name: forklift
+      critical: true
+      phi_base: 0.95
+      weight: 2.5
+      alpha: 0.8
+      zeta: 0.5
+      phi_min: 0.6
+      prob: 0.2
+    - name: payload
+      critical: true
+      phi_base: 0.9
+      weight: 2.0
+      alpha: 0.6
+      zeta: 0.4
+      phi_min: 0.55
+      prob: 0.2
+    - name: obstacle
+      critical: false
+      phi_base: 0.9
+      weight: 1.0
+      alpha: 0.3
+      zeta: 0.1
+      phi_min: 0.0
+      prob: 0.3
+  mission:
+    slot_duration_s: 1.0
+    tau_max_s: 0.1
+    eps_urllc: 0.01
+    p_budget_w: 2.5
+    aoi_max_s: 0.5
+    initial_aoi_s: 1.0
+    energy_weight: 0.05
+    sensing_energy_always: false
+    h_th_cap: 1.0
+    url_norm_cap: 10.0
+lyapunov:
+  reset_queues_each_episode: true
+  V: 50.0
+primal_dual:
+  eta_lambda: 0.05
+  lambda_init:
+    url: 0.0
+    trk: 0.0
+    sem: 0.0
+    risk: 0.0
+  tolerance:
+    url: 0.001
+    trk: 0.001
+    sem: 0.001
+    risk: 0.001
+  url_violation: normalized
+feasibility:
+  projection: simplex
+  rho_margin: 0.05
+  zero_gen_when_local: true
+  verify: true
+model:
+  actor_hidden:
+  - 128
+  - 128
+  critic_hidden:
+  - 256
+  - 256
+  activation: tanh
+  log_std_init: -0.5
+  log_std_min: -5.0
+  log_std_max: 1.0
+  state_dependent_std: false
+  obs_clip: 10.0
+  ortho_init: true
+ppo:
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  entropy_coef: 0.01
+  value_coef: 0.5
+  lr_actor: 0.0003
+  lr_critic: 0.001
+  epochs: 4
+  minibatch_steps: 32
+  max_grad_norm: 0.5
+  normalize_advantage: true
+  target_kl: null
+  warmup_steps: 64
+  value_norm: true
+  value_norm_decay: 0.99
+greedy:
+  stages:
+  - split_ap
+  - c
+  - r
+  - f_loc
+  - rho_gen
+  - bw
+  - mec
+  - p_comm
+  - p_sens
+  passes: 1
+  c_levels:
+  - 0.3
+  - 0.6
+  - 1.0
+  r_levels:
+  - 0.0
+  - 0.5
+  - 1.0
+  f_loc_levels:
+  - 0.5
+  - 1.0
+  rho_gen_levels:
+  - 0.0
+  - 0.3
+  - 0.6
+  bw_levels:
+  - 0.5
+  - 1.0
+  - 1.5
+  mec_levels:
+  - 0.5
+  - 1.0
+  - 2.0
+  p_comm_levels:
+  - 0.3
+  - 0.5
+  - 0.7
+  p_sens_levels:
+  - 0.1
+  - 0.25
+  sens_bw_frac: 0.25
+  gen_mec_frac: 0.2
+  aoi_term: next
+  safety_slack: 0.001
+independent_ppo:
+  reward: individual
+heuristic:
+  energy_hi_frac: 1.0
+  ch_good_db: -75.0
+  mec_hi: 0.85
+  ap_hi: 0.8
+  aoi_hi_frac: 0.8
+  fidelity_margin: 1.0
+  risk_hi_frac: 0.8
+  split_local: null
+  split_offload: 1
+  split_default: 2
+  mec_shift: 1
+  ap_count: 1
+  r_base_frac: 0.0
+  r_boost_frac: 1.0
+  c_base: 0.6
+  c_step: 0.2
+  rho_base: 0.3
+  rho_step: 0.15
+  f_loc_frac: 0.7
+  bw_comm_mult: 1.0
+  p_comm_frac: 0.5
+  p_sens_frac: 0.25
+  sens_bw_frac: 0.25
+  gen_mec_frac: 0.2
+  aoi_boost_under_energy_pressure: false
+random_baseline:
+  seed_offset: 1000
+  ap_prob: 0.5
+evaluation:
+  episodes: 5
+  seeds:
+  - 42
+  - 43
+  - 44
+  eval_seed_offset: 10000
+  learned_policy_mode: deterministic
+  violation_tol: 1.0e-09
+  queue_rate_tol: 0.05

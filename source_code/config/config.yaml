@@ -1,0 +1,271 @@
+# SAGE-MAPPO configuration (Phase 0).
+#
+# Every value below is an IMPLEMENTATION / SIMULATION parameter unless it is
+# explicitly tagged [paper]. The SAGE-Split paper does not give numerical
+# values for these quantities, so none of them are paper-derived.
+# Physical-model parameters (channel, CPU, bandwidth, power, DNN workloads,
+# etc.) are added in Phase 1, when the environment is implemented.
+
+experiment:
+  name: default            # implementation parameter
+  algorithm: sage_mappo    # implementation parameter
+  seed: 42                 # implementation parameter
+  config_id: null          # filled in at run time with a hash of this config
+
+# Scale of the simulation (implementation defaults, spec section 3)
+system:
+  N_AMM: 3                 # number of AMMs (scalability sweep later: 2,3,5,10)
+  M_AP: 3                  # number of APs  (scalability sweep later: 2,3,5,10)
+  DNN_LAYERS: 4            # L; split point s in {0..L}; s=0 raw offload, s=L fully local [paper convention]
+
+# Episode / rollout sizes (implementation defaults, spec section 3)
+training:
+  EPISODES: 100
+  STEPS_PER_EPISODE: 100
+  ROLLOUT_HORIZON: 128     # H in Algorithm 2
+
+# Numerical-stability epsilon (implementation parameter, spec section 26)
+numerics:
+  eps: 1.0e-9
+
+logging:
+  log_dir: results/logs    # implementation parameter
+  level: INFO
+  csv: true                # CSV output is mandatory per spec section 23
+
+# ---------------------------------------------------------------------------
+# Phase 1: SAGE-Split environment parameters.
+# ALL numerical values below are IMPLEMENTATION / SIMULATION parameters. The
+# paper gives the equations, not these numbers. They are chosen only so that the
+# model is numerically well-scaled, and make no claim of physical 5G realism.
+# ---------------------------------------------------------------------------
+env:
+  channel:
+    area_size_m: 40.0            # side of the square production cell
+    amm_speed_mps: 0.5           # random-walk speed of AMMs
+    ref_gain_db: -40.0           # large-scale gain at 1 m
+    path_loss_exponent: 3.0
+    min_distance_m: 1.0
+    shadowing_std_db: 4.0
+    shadowing_corr: 0.9          # AR(1) coefficient of shadowing between slots
+    noise_psd_dbm_hz: -174.0     # N0
+    noise_figure_db: 9.0
+    interference_ul_w: 0.0       # I_ul in Eq. (1) (constant)
+    interference_dl_w: 0.0
+    dl_power_per_amm_w: 1.0      # downlink power per AMM (not a paper decision variable)
+
+  radio:
+    P_max_w: 1.0                 # per-AMM uplink power budget
+    B_ul_max_hz: 20.0e+6          # system uplink bandwidth
+    B_dl_max_hz: 20.0e+6          # system downlink bandwidth (split equally; b_dl is not a decision variable)
+    fronthaul_capacity_bits: 3.0e+7   # C_fh, literal Eq. (2): sum_i a_i^m D_tx_i <= C_fh (bits per frame)
+    fronthaul_per_second: false      # true: load = sum a * r * D_tx in bits/s (NOT the paper's literal form)
+    max_aps_per_amm: 2           # M_i^max
+    c_min: 0.1
+    r_min: 5.0                   # frames/s
+    r_max: 30.0
+
+  compute:
+    F_total_flops: 2.0e+12        # MEC capacity
+    F_urllc_flops: 6.0e+11        # F_URLLC cap for the URLLC AMM set
+    urllc_amm_count: 1           # first k AMMs form S_URLLC
+    f_loc_min_hz: 0.5e+9
+    f_loc_max_hz: 2.0e+9
+    eta_loc: 8.0                 # FLOPs per cycle
+    kappa_chip: 1.0e-27          # effective switched capacitance
+    p_idle_w: 0.5
+    c_gen_flops: 2.0e+8           # generative reconstruction workload C^gen (symbol undefined in paper)
+    s_meta_bits: 8.0e+3           # downstream metadata payload S_meta
+    latency_cap_s: 10.0          # numerical cap on any latency component (guards division by ~0)
+    w_flops: [2.0e+8, 3.0e+8, 3.0e+8, 2.0e+8]          # W(1..L); length must equal DNN_LAYERS
+    d_bits: [6.0e+6, 2.0e+6, 1.0e+6, 5.0e+5, 1.0e+4]    # D(0..L); D(0)=D_raw; length must be DNN_LAYERS+1
+
+  semantic:
+    beta1: 3.0
+    beta2: 1.0
+    xi: [1.0, 0.9, 0.8, 0.9, 1.0]   # xi(s), s=0..L; paper fixes only xi(0)=xi(L)=1
+    eta_gen: 0.4
+    risk_max: 0.3                # Risk_max
+    delta_th: 0.5                # IoU threshold
+    kappa_margin: 3.0            # worst-case margin kappa in Eq. (13)
+    sensing_gamma0: 1.0e+3        # Gamma_0
+    n_objects: 4                 # tracked objects per AMM per slot
+    v_rel_range: [0.2, 2.0]      # m/s
+    size_range: [0.4, 1.5]       # object W, H in metres
+    classes:
+      - {name: human,    critical: true,  phi_base: 0.95, weight: 3.0, alpha: 1.0, zeta: 0.6, phi_min: 0.6,  prob: 0.3}
+      - {name: forklift, critical: true,  phi_base: 0.95, weight: 2.5, alpha: 0.8, zeta: 0.5, phi_min: 0.6,  prob: 0.2}
+      - {name: payload,  critical: true,  phi_base: 0.90, weight: 2.0, alpha: 0.6, zeta: 0.4, phi_min: 0.55, prob: 0.2}
+      - {name: obstacle, critical: false, phi_base: 0.90, weight: 1.0, alpha: 0.3, zeta: 0.1, phi_min: 0.0,  prob: 0.3}
+
+  mission:
+    slot_duration_s: 1.0         # Delta T_slot
+    tau_max_s: 0.1               # per-frame URLLC deadline tau_max
+    eps_urllc: 0.01              # outage tolerance epsilon_i
+    p_budget_w: 2.5              # long-term average power budget (Phase 2: tightened from 4.0 so the energy queue is active)
+    aoi_max_s: 0.5               # long-term AoI bound
+    initial_aoi_s: 1.0
+    energy_weight: 0.05          # omega_E in the Phase-1 diagnostic reward
+    sensing_energy_always: false # false = literal Eq. (9): sensing energy only when s<L
+    h_th_cap: 1.0                # numerical cap on the threshold gain (guaranteed-outage proxy)
+    url_norm_cap: 10.0           # cap for the diagnostic relative URLLC violation g/h_max
+
+# ---------------------------------------------------------------------------
+# Phase 2: Lyapunov and primal-dual layer. All values are IMPLEMENTATION
+# parameters (the paper names V, eta_lambda and the tolerances but gives no values).
+# ---------------------------------------------------------------------------
+lyapunov:
+  reset_queues_each_episode: false   # Algorithm 2 initialises Q once, before the episode loop
+  V: 100.0                   # drift-plus-penalty trade-off (V-sweep later: 10,50,100,500,1000)
+
+primal_dual:
+  eta_lambda: 0.05           # dual learning rate
+  lambda_init:               # initial multipliers (must be >= 0)
+    url: 0.0
+    trk: 0.0
+    sem: 0.0
+    risk: 0.0
+  tolerance:                 # epsilon_k^tol in Eq. (35)
+    url: 1.0e-3
+    trk: 1.0e-3
+    sem: 1.0e-3
+    risk: 1.0e-3
+  # "raw": G_url = mean_i [h_th - h_max]^+ exactly as Eq. (25)/(29) (channel-gain units, ~1e-9 or the cap)
+  # "normalized": mean_i min([h_th - h_max]^+ / h_max, url_norm_cap)  (DEVIATION, see README)
+  url_violation: normalized
+
+# ---------------------------------------------------------------------------
+# Phase 3: feasibility projection / action repair (paper Sec. XI-E).
+# ---------------------------------------------------------------------------
+feasibility:
+  projection: simplex        # simplex = Euclidean projection onto the capacity simplex (paper wording); proportional = rescaling
+  rho_margin: 0.05           # repaired actions satisfy rho <= 1 - rho_margin (paper requires rho < 1)
+  zero_gen_when_local: true  # generative reconstruction runs at the MEC, so rho_gen := 0 when s = L
+  verify: true               # assert is_feasible(project(a)) inside project() (bug detector)
+
+# ---------------------------------------------------------------------------
+# Phase 4: actor / critic networks. All values are IMPLEMENTATION parameters
+# (the paper specifies the heads and the CTDE structure, not the sizes).
+# ---------------------------------------------------------------------------
+model:
+  actor_hidden: [128, 128]
+  critic_hidden: [256, 256]
+  activation: tanh            # tanh | relu
+  log_std_init: -0.5          # initial log-std of the pre-squash Gaussian
+  log_std_min: -5.0
+  log_std_max: 1.0
+  state_dependent_std: false  # false: one learned log-std per continuous dim
+  obs_clip: 10.0              # clip of normalised inputs
+  ortho_init: true            # orthogonal init; policy-head gain 0.01, value-head gain 1.0
+
+# ---------------------------------------------------------------------------
+# Phase 5: PPO / MAPPO. All values are IMPLEMENTATION parameters (the paper names
+# gamma, lambda_GAE, the clip epsilon and K epochs but gives no values).
+# ---------------------------------------------------------------------------
+ppo:
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  entropy_coef: 0.01
+  value_coef: 0.5
+  lr_actor: 3.0e-4
+  lr_critic: 1.0e-3
+  epochs: 4                  # K PPO epochs per rollout
+  minibatch_steps: 32        # time steps per minibatch (each carries all N AMMs)
+  max_grad_norm: 0.5
+  normalize_advantage: true
+  target_kl: null            # optional early stop of the epochs (approx-KL); null = off
+  warmup_steps: 64           # random feasible steps used to fit the input normalisers before training
+  value_norm: true           # Phase 6: critic regresses normalised returns (Lyapunov reward ~ V * utility is large)
+  value_norm_decay: 0.99
+
+# ---------------------------------------------------------------------------
+# Phase 7: Lyapunov + Greedy baseline (non-learning). All values are IMPLEMENTATION
+# parameters: the discretisation of the candidate set is not specified by the paper.
+# ---------------------------------------------------------------------------
+greedy:
+  # coordinate stages visited (in this order) for each AMM; each stage tries every level of its
+  # dimension with all other dimensions fixed, and keeps the best candidate
+  stages: [split_ap, c, r, f_loc, rho_gen, bw, mec, p_comm, p_sens]
+  passes: 1                    # sweeps over the AMMs
+  c_levels: [0.3, 0.6, 1.0]    # compression ratio c
+  r_levels: [0.0, 0.5, 1.0]    # frame rate as a fraction of [r_min, r_max]
+  f_loc_levels: [0.5, 1.0]     # local CPU as a fraction of [f_min, f_max]
+  rho_gen_levels: [0.0, 0.3, 0.6]
+  bw_levels: [0.5, 1.0, 1.5]   # communication bandwidth as a multiple of the equal share
+  mec_levels: [0.5, 1.0, 2.0]  # MEC compute as a multiple of the equal share
+  p_comm_levels: [0.3, 0.5, 0.7]   # fraction of P_max
+  p_sens_levels: [0.1, 0.25]       # fraction of P_max
+  sens_bw_frac: 0.25           # sensing bandwidth, fraction of the equal share (fixed)
+  gen_mec_frac: 0.2            # share of an AMM's MEC compute given to generative reconstruction
+  aoi_term: next               # next: AoI queue term uses the predicted next-slot AoI (action dependent);
+                               # current: Eq. (23) literally (action independent within a slot)
+  safety_slack: 1.0e-3         # nominal safety excess below this counts as feasible
+
+# ---------------------------------------------------------------------------
+# Phase 8: Independent PPO baseline. The PPO hyperparameters are the SAME `ppo:` block as
+# SAGE-MAPPO (same network sizes, same training length); only the structure differs.
+# ---------------------------------------------------------------------------
+independent_ppo:
+  reward: individual         # individual: r_i = U_i - omega_E E_i for AMM i; team: sum_i of that for everyone
+
+# ---------------------------------------------------------------------------
+# Phase 9: rule-based heuristic baseline. Every threshold is an IMPLEMENTATION parameter set
+# a priori as a round number in the scale of the observation (spec: "do not tune the heuristic
+# specifically to outperform SAGE-MAPPO"). No search over these values was performed.
+# ---------------------------------------------------------------------------
+heuristic:
+  energy_hi_frac: 1.0        # energy pressure: last-slot energy >= this fraction of the per-slot budget
+  ch_good_db: -75.0          # "channel quality is high": best AP large-scale gain >= this (dB)
+  mec_hi: 0.85               # MEC overloaded / no capacity: allocated MEC fraction >= this
+  ap_hi: 0.8                 # AP overloaded: fronthaul load fraction >= this
+  aoi_hi_frac: 0.8           # AoI high: AoI >= this fraction of aoi_max
+  fidelity_margin: 1.0       # fidelity low: a critical object's fidelity < margin * phi_min (the C3 threshold)
+  risk_hi_frac: 0.8          # risk high: a critical object's risk > this fraction of Risk_max
+  split_local: null          # null = L (fully local)
+  split_offload: 1           # split favoured when offloading is favoured
+  split_default: 2           # split otherwise
+  mec_shift: 1               # extra local layers when the MEC is overloaded
+  ap_count: 1                # APs used by an offloading AMM
+  r_base_frac: 0.0           # base frame rate as a fraction of [r_min, r_max]: lean default, raised by R5 on demand
+  r_boost_frac: 1.0          # frame rate when the AoI is high
+  c_base: 0.6                # compression ratio c (1 = no compression)
+  c_step: 0.2                # c is raised by this much per slot while fidelity is low
+  rho_base: 0.3              # generative strength
+  rho_step: 0.15             # rho is lowered by this much per slot while risk is high
+  f_loc_frac: 0.7            # local CPU as a fraction of [f_min, f_max]: about 1.55 GHz = 80% of the deadline for the full local pipeline
+  bw_comm_mult: 1.0          # communication bandwidth: multiple of the equal share
+  p_comm_frac: 0.5           # fractions of P_max
+  p_sens_frac: 0.25
+  sens_bw_frac: 0.25         # sensing bandwidth: fraction of the equal share
+  gen_mec_frac: 0.2          # share of an AMM's MEC compute used for generative reconstruction
+  aoi_boost_under_energy_pressure: false   # false: R1 (energy) has priority over R5 (AoI boost)
+
+# ---------------------------------------------------------------------------
+# Phase 10: optional random feasible baseline (sanity check only, not a competitor).
+# ---------------------------------------------------------------------------
+random_baseline:
+  seed_offset: 1000          # the policy's own RNG is seeded with experiment seed + this offset
+  ap_prob: 0.5               # probability that an AP score is "selected" before the projector repairs the set
+
+# ---------------------------------------------------------------------------
+# Phase 11: evaluation protocol. IMPLEMENTATION parameters.
+# ---------------------------------------------------------------------------
+evaluation:
+  episodes: 5                    # evaluation episodes per seed
+  seeds: [42, 43, 44]            # evaluation scenario seeds (spec: at least 42, 43, 44 for final experiments)
+  eval_seed_offset: 10000        # scenario seed = offset + seed, disjoint from every training stream; identical for all methods
+  learned_policy_mode: deterministic   # deterministic | sampled: how learned actors act at evaluation
+  violation_tol: 1.0e-9          # a per-object / per-AMM violation counts when it exceeds this
+  queue_rate_tol: 0.05           # "queue stable" if the final virtual queue grew by at most this per slot (mean over episodes)
+
+# ---------------------------------------------------------------------------
+# Phase 13: ablation switches for SAGE-MAPPO (all true = full method). IMPLEMENTATION parameters.
+#   lyapunov_queues false : Q^E, Q^Delta are held at zero (not in reward, not in observation)
+#   primal_dual false     : multipliers stay at zero (r_SAGE = r_L); constraints are never penalised
+#   projection false      : the raw actor action is executed; no feasibility repair
+# ---------------------------------------------------------------------------
+ablation:
+  lyapunov_queues: true
+  primal_dual: true
+  projection: true

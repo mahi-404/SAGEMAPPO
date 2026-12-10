@@ -1,0 +1,56 @@
+{
+ "carry": {
+  "n/a": {
+   "mission_utility": 5.7587146308423804,
+   "reward_lyapunov": 1702.2523486860634,
+   "reward_diagnostic": 17.014556805179737,
+   "energy_j": 1.7439139156493488,
+   "aoi_s": 0.053492369620932054,
+   "latency_s": 0.043929907501649525,
+   "iou": 0.8410368416141809,
+   "risk": 0.044688000000000005,
+   "delivery_success": 1.0,
+   "viol_urllc": 0.0,
+   "viol_tracking": 0.0,
+   "viol_semantic": 0.0,
+   "viol_risk": 0.0,
+   "constraint_satisfaction": 1.0,
+   "mec_utilization": 0.9999999989999999,
+   "bandwidth_utilization": 0.9999999989999999,
+   "ap_utilization": 0.26446222222222227,
+   "offload_fraction": 1.0,
+   "mec_unstable": 0.0,
+   "queue_growth_rate": -0.0007741387523188826,
+   "queue_final": 1.0296082957712465,
+   "queue_max": 3.1193373968282465,
+   "queue_stable": 1.0
+  }
+ },
+ "reset": {
+  "n/a": {
+   "mission_utility": 5.7592779148187425,
+   "reward_lyapunov": 1702.3693720294261,
+   "reward_diagnostic": 17.015933128014506,
+   "energy_j": 1.7460041096114964,
+   "aoi_s": 0.053488445755246875,
+   "latency_s": 0.043925983635964345,
+   "iou": 0.841079321291762,
+   "risk": 0.044688000000000005,
+   "delivery_success": 1.0,
+   "viol_urllc": 0.0,
+   "viol_tracking": 0.0,
+   "viol_semantic": 0.0,
+   "viol_risk": 0.0,
+   "constraint_satisfaction": 1.0,
+   "mec_utilization": 0.9999999989999999,
+   "bandwidth_utilization": 0.9999999989999999,
+   "ap_utilization": 0.26439111111111113,
+   "offload_fraction": 1.0,
+   "mec_unstable": 0.0,
+   "queue_growth_rate": 0.0010691581810203976,
+   "queue_final": 1.0296082957712465,
+   "queue_max": 3.2859781736350917,
+   "queue_stable": 1.0
+  }
+ }
+}
